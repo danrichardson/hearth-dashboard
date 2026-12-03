@@ -1,0 +1,129 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hearth",
+        "description": "Hearth's card is added to every dashboard's card picker, and its speaker actions to Home Assistant. It can also add a Hearth dashboard to the sidebar, holding the card alone.",
+        "data": {
+          "dashboard": "Add a Hearth dashboard to the sidebar"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Hearth is already added."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hearth",
+        "data": {
+          "dashboard": "A Hearth dashboard in the sidebar"
+        },
+        "data_description": {
+          "dashboard": "Off: the dashboard leaves the sidebar; its card is kept until Hearth is removed."
+        }
+      }
+    }
+  },
+  "services": {
+    "move": {
+      "name": "Move a track",
+      "description": "Moves a track in a Sonos speaker's queue. Positions count from 0, as in sonos.play_queue.",
+      "fields": {
+        "entity_id": {
+          "name": "Player",
+          "description": "A Sonos media player (its group's queue moves)."
+        },
+        "from_position": {
+          "name": "From",
+          "description": "The track's place now, from 0."
+        },
+        "to_position": {
+          "name": "To",
+          "description": "Its place afterwards, from 0."
+        }
+      }
+    },
+    "sleep": {
+      "name": "Read sleep timers",
+      "description": "Answers the seconds left on each Sonos player's sleep timer (null: none).",
+      "fields": {
+        "entity_id": {
+          "name": "Players",
+          "description": "Sonos media players (each answers for its group)."
+        }
+      }
+    },
+    "ma_queue": {
+      "name": "Read a Music Assistant queue",
+      "description": "Answers every item of a Music Assistant queue and the playing one's place.",
+      "fields": {
+        "queue_id": {
+          "name": "Queue",
+          "description": "Music Assistant's queue id (its player's active_queue)."
+        }
+      }
+    },
+    "ma_play": {
+      "name": "Play from a Music Assistant queue",
+      "description": "Plays the queue from an item, by its place from 0.",
+      "fields": {
+        "queue_id": {
+          "name": "Queue",
+          "description": "Music Assistant's queue id (its player's active_queue)."
+        },
+        "index": {
+          "name": "Place",
+          "description": "From 0."
+        }
+      }
+    },
+    "ma_remove": {
+      "name": "Remove from a Music Assistant queue",
+      "description": "Takes an item out of the queue.",
+      "fields": {
+        "queue_id": {
+          "name": "Queue",
+          "description": "Music Assistant's queue id (its player's active_queue)."
+        },
+        "item_id": {
+          "name": "Item",
+          "description": "The item's queue_item_id."
+        }
+      }
+    },
+    "ma_move": {
+      "name": "Move in a Music Assistant queue",
+      "description": "Moves an item up (negative) or down by places.",
+      "fields": {
+        "queue_id": {
+          "name": "Queue",
+          "description": "Music Assistant's queue id (its player's active_queue)."
+        },
+        "item_id": {
+          "name": "Item",
+          "description": "The item's queue_item_id."
+        },
+        "shift": {
+          "name": "Places",
+          "description": "How far: negative moves it up."
+        }
+      }
+    },
+    "fav_remove": {
+      "name": "Remove a Sonos favorite",
+      "description": "Removes a favorite from the Sonos household's list.",
+      "fields": {
+        "entity_id": {
+          "name": "Player",
+          "description": "Any Sonos player of the household."
+        },
+        "item_id": {
+          "name": "Favorite",
+          "description": "Its item id in HA's media browser (FV:2/23)."
+        }
+      }
+    }
+  }
+}

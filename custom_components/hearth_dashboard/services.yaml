@@ -1,0 +1,89 @@
+move:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: sonos
+          domain: media_player
+    from_position:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 10000
+          mode: box
+    to_position:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 10000
+          mode: box
+sleep:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: sonos
+          domain: media_player
+          multiple: true
+ma_queue:
+  fields:
+    queue_id:
+      required: true
+      selector:
+        text:
+ma_play:
+  fields:
+    queue_id:
+      required: true
+      selector:
+        text:
+    index:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 10000
+          mode: box
+ma_remove:
+  fields:
+    queue_id:
+      required: true
+      selector:
+        text:
+    item_id:
+      required: true
+      selector:
+        text:
+ma_move:
+  fields:
+    queue_id:
+      required: true
+      selector:
+        text:
+    item_id:
+      required: true
+      selector:
+        text:
+    shift:
+      required: true
+      selector:
+        number:
+          min: -10000
+          max: 10000
+          mode: box
+fav_remove:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: sonos
+          domain: media_player
+    item_id:
+      required: true
+      selector:
+        text:

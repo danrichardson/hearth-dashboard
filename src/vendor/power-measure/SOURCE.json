@@ -1,0 +1,17 @@
+{
+  "project": "ha-power-measure",
+  "version": "0.9.1",
+  "base_commit": "f3bf38ca435b065a66e6769569525604b8f1ca05",
+  "note": "Working-tree snapshot; hashes record local changes beyond base_commit. Public export removes historical comments; file hashes identify the original source snapshot.",
+  "files": {
+    "lib.ts": "34d40f381c29239405e89d48bb00b10ad382e8324c382131e0aa910bc8518e62",
+    "chart/history-chart.ts": "37cebe2348b155bb175160a51dcb8580da6a41dda2506955545e0aa73acb6fd8",
+    "data/types.ts": "47c22c3de4ed4ed941f4516dd2b1f63f7163000fc6006d8c2d4b7d3b9bb9e9dc",
+    "math/tou.ts": "b2acc64d7db0c16da31ad2887f25b748272b4ad3302b0b02541abf29edf9ce97",
+    "math/gaps.ts": "500d61f9e189671c4eca9d8e836eeff4182db9d5528f7b3eb1dacd4f215935b7",
+    "math/units.ts": "149ca1f0a994e416c2e4c55c6a7acbe725c820a847d549fdeb4fd309b660fa95",
+    "ui/format.ts": "f8164c1493b7b14205780b1c97b15479fbb0f7613000c68f6625e461bc348c3c",
+    "chart/scales.ts": "72b09013b4af43a495423ab2d9ac89d8991242efa30e16a350fb952822ab85ff",
+    "chart/selection-model.ts": "ada45b8f6e6880ebcf86da810e0c8c59f4fe87d1f020e1150f83662ccdf20e2c"
+  }
+}

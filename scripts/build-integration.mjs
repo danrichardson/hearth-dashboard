@@ -1,0 +1,13 @@
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+const component = 'custom_components/hearth_dashboard';
+const manifest = JSON.parse(readFileSync(`${component}/manifest.json`, 'utf8'));
+if (!readFileSync('src/version.ts', 'utf8').includes(`"${pkg.version}"`)) throw new Error('Source/package version mismatch');
+execFileSync(process.execPath, [resolve('node_modules/vite/bin/vite.js'), 'build'], { stdio: 'inherit', env: { ...process.env, HEARTH_PUBLIC: '1' } });
+mkdirSync(`${component}/www/fonts`, { recursive: true });
+cpSync('dist/hearth.js', `${component}/www/hearth.js`);
+cpSync('src/fonts', `${component}/www/fonts`, { recursive: true });
+manifest.version = pkg.version;
+writeFileSync(`${component}/manifest.json`, JSON.stringify(manifest, null, 2) + '\n');
