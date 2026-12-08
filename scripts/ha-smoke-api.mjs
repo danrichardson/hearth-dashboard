@@ -32,13 +32,20 @@ async function http(path, { method = "GET", body, form, token = state().token } 
     headers["content-type"] = "application/json";
     data = JSON.stringify(body);
   }
-  const r = await fetch(`${URL_}${path}`, { method, headers, body: data, redirect: "manual" });
+  const r = await fetch(`${URL_}${path}`, { method, headers, body: data, redirect: "manual", signal: AbortSignal.timeout(60000) });
   const text = await r.text();
   let json = null;
   try {
     json = JSON.parse(text);
   } catch {}
   return { status: r.status, text, json };
+}
+
+/** a file's status and type; the body is read to its end (an unread body keeps Node alive after the step) */
+async function head(path) {
+  const r = await fetch(`${URL_}${path}`, { signal: AbortSignal.timeout(60000) });
+  await r.arrayBuffer();
+  return { status: r.status, type: r.headers.get("content-type") };
 }
 
 /** One websocket session: call(msg) answers the result (throws on an error). */
@@ -76,8 +83,8 @@ const steps = {
   async wait() {
     for (let i = 0; i < 120; i++) {
       try {
-        const r = await fetch(`${URL_}/manifest.json`);
-        if (r.ok) {
+        const r = await head("/manifest.json");
+        if (r.status === 200) {
           if (state().token) {
             const c = await http("/api/config");
             if (c.status === 200 && c.json?.state === "RUNNING") return ok(true, `HA is running (${c.json.version})`);
@@ -205,8 +212,8 @@ const steps = {
     const mod = /\/hearth_files\/hearth\.js\?v=[0-9.]+/.exec(index.text)?.[0];
     ok(!!mod, `the frontend loads ${mod}`);
     for (const f of [mod, "/hearth_files/fonts/bricolage-latin.woff2", "/hearth_files/fonts/bricolage-latin-ext.woff2"]) {
-      const r = await fetch(`${URL_}${f}`);
-      ok(r.status === 200, `served ${f} (${r.status}, ${r.headers.get("content-type")})`);
+      const r = await head(f);
+      ok(r.status === 200, `served ${f} (${r.status}, ${r.type})`);
     }
     const v = await http("/api/config/config_entries/entry?domain=hearth_dashboard");
     save({ ...state(), entry: entries[0]?.entry_id ?? v.json?.[0]?.entry_id });
@@ -264,13 +271,13 @@ const steps = {
     s.close();
     const index = await http("/", { token: null });
     ok(!/hearth_files/.test(index.text), "the frontend no longer loads the card");
-    const f = await fetch(`${URL_}/hearth_files/hearth.js`);
+    const f = await head("/hearth_files/hearth.js");
     console.log(`note /hearth_files/hearth.js answers ${f.status} until HA restarts (a static path cannot be removed)`);
   },
 
   /** after the folder is deleted and HA restarted: not even the files */
   async stopped() {
-    const f = await fetch(`${URL_}/hearth_files/hearth.js`);
+    const f = await head("/hearth_files/hearth.js");
     ok(f.status === 404, `/hearth_files/hearth.js: ${f.status}`);
     const s = await ws();
     const panels = await s.call({ type: "get_panels" });
@@ -288,5 +295,5 @@ if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     process.exit(2);
   }
   await steps[step]();
-  process.exitCode = failed ? 1 : 0;
+  process.exit(failed ? 1 : 0); // not exitCode: a socket left open must never hold the step
 }

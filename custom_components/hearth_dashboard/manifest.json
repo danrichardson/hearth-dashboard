@@ -1,10 +1,19 @@
 {
   "domain": "hearth_dashboard",
   "name": "Hearth",
-  "after_dependencies": ["music_assistant", "sonos"],
-  "codeowners": ["@danrichardson"],
+  "after_dependencies": [
+    "music_assistant",
+    "sonos"
+  ],
+  "codeowners": [
+    "@danrichardson"
+  ],
   "config_flow": true,
-  "dependencies": ["frontend", "http", "lovelace"],
+  "dependencies": [
+    "frontend",
+    "http",
+    "lovelace"
+  ],
   "documentation": "https://github.com/danrichardson/hearth-dashboard",
   "integration_type": "service",
   "iot_class": "local_push",

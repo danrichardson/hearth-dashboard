@@ -8,7 +8,7 @@ if (!existsSync(resolve(root, 'custom_components/hearth_dashboard/manifest.json'
 if (existsSync(scratch)) throw new Error('Remove the previous .ha-smoke test directory before running');
 const name = `hearth-smoke-${process.pid}`;
 const docker = (...args) => execFileSync('docker', args, { stdio: 'inherit' });
-const api = step => execFileSync(process.execPath, ['scripts/ha-smoke-api.mjs', step], { stdio: 'inherit', env: { ...process.env, HA_TEST_URL: 'http://127.0.0.1:18123' } });
+const api = step => execFileSync(process.execPath, ['scripts/ha-smoke-api.mjs', step], { stdio: 'inherit', timeout: 600000, env: { ...process.env, HA_TEST_URL: 'http://127.0.0.1:18123' } });
 mkdirSync(resolve(scratch, 'config/custom_components'), { recursive: true });
 cpSync('scripts/ha-smoke-configuration.yaml', resolve(scratch, 'config/configuration.yaml'));
 cpSync('custom_components/hearth_dashboard', resolve(scratch, 'config/custom_components/hearth_dashboard'), { recursive: true });
@@ -20,6 +20,9 @@ try {
   api('wait');
   api('stopped');
   console.log('Clean HA installation, options and removal passed.');
+} catch (e) {
+  try { docker('logs', '--tail', '60', name); } catch {}
+  throw e;
 } finally {
   try {
     if (process.getuid) docker('run', '--rm', '-v', `${scratch}/config:/config`, '--entrypoint', 'chown', 'ghcr.io/home-assistant/home-assistant:2026.11.3', '-R', `${process.getuid()}:${process.getgid()}`, '/config');
