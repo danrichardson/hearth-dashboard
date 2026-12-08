@@ -135,6 +135,8 @@ Use Node.js 24: `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, `npm
 The build updates the installable files in `custom_components/hearth_dashboard/`. Commit those with the source.
 Bump `package.json`, the lockfile and `src/version.ts` together, build, then tag `v<version>`.
 GitHub validates the source, Hassfest and HACS before publishing the release.
+With Docker installed, `npm run test:ha` verifies installation, setup, options and removal on a disposable Home
+Assistant instance with synthetic devices. GitHub also runs this test before releasing an update.
 Private home configurations and production deployment scripts are excluded.
 
 ## Updates and support

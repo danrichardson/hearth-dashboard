@@ -604,6 +604,7 @@ export function fromView(config: Rec, was: Rec, now: Rec): Rec {
 }
 
 export function withBackgrounds(config: Rec, value: string): Rec {
+  if ("backgrounds" in config) return { ...config, backgrounds: value };
   const was = toView(config);
   const now = JSON.parse(JSON.stringify(was)) as Rec;
   const f = (function find(schema: FormField[]): FormField | undefined {

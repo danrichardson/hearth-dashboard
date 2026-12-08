@@ -2,6 +2,7 @@ import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { draw, pictures } from "../model/backgrounds";
 import { STARTER_KEY, starterIds, starterPic, starterUrl } from "../model/starter";
 import type { HassLike } from "../model/types";
+import { cloudPhoto, isCloud } from "./icloud-media";
 
 export interface Layer {
   key: number;
@@ -67,6 +68,7 @@ export class Backdrop implements ReactiveController {
     try {
       if (folder !== this.folder || Date.now() - this.listedAt > HOUR) {
         const r = folder === STARTER_KEY ? null : await hass.callWS({ type: "media_source/browse_media", media_content_id: folder }).catch(() => null);
+        if (folder !== this.ctx().folder || (isCloud(folder) && !r)) return;
         this.folder = folder;
         this.listedAt = Date.now();
         this.ids = folder === STARTER_KEY ? starterIds() : pictures(r);
@@ -80,12 +82,13 @@ export class Backdrop implements ReactiveController {
         if (d.id === this.cur && this.layers.length) return;
         const url = await this.load(hass, d.id);
         if (!url) continue;
-        if (!this.live) return URL.revokeObjectURL(url);
+        if (!this.live || folder !== this.ctx().folder) return URL.revokeObjectURL(url);
         this.cur = d.id;
         return this.show(url);
       }
     } finally {
       this.busy = false;
+      if (this.live && this.on && folder !== this.ctx().folder) void this.next();
     }
   }
 
@@ -99,6 +102,7 @@ export class Backdrop implements ReactiveController {
   private async load(hass: HassLike, id: string): Promise<string | null> {
     try {
       const p = starterPic(id);
+      if (isCloud(id)) return (await cloudPhoto(hass, id)).url;
       const r = p ? { url: starterUrl(p) } : await hass.callWS!<{ url?: string }>({ type: "media_source/resolve_media", media_content_id: id });
       if (!r?.url) return null;
       const res = await fetch(r.url);

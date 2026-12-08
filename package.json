@@ -1,6 +1,6 @@
 {
   "name": "hearth-dashboard",
-  "version": "0.51.0",
+  "version": "0.52.2",
   "private": true,
   "description": "Home Assistant custom card: the Hearth dashboard (four tiles that take the colour of what they are doing) for phone, tablet and laptop.",
   "type": "module",
@@ -9,6 +9,7 @@
     "build": "node scripts/build-integration.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:ha": "node scripts/ha-smoke.mjs",
     "check": "node scripts/check-package.mjs"
   },
   "dependencies": {

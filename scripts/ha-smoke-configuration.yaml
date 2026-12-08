@@ -1,0 +1,84 @@
+# HK: a clean Home Assistant for Hearth's install test (scripts/ha-test.sh). A small fake house: HA's demo (weather,
+# lights, players), a door, a window, a lock and two temperatures (template), a heating thermostat, two speakers, the
+# grid's power and energy. ha-test/api.mjs puts them on two floors. Nothing here is anyone's real house.
+default_config:
+
+demo:
+
+input_boolean:
+  hk_heater:
+    name: Heater
+  hk_locked:
+    name: Locked
+    initial: true
+
+template:
+  - lock:
+      - name: Hall lock
+        unique_id: hk_hall_lock
+        state: "{{ is_state('input_boolean.hk_locked', 'on') }}"
+        lock:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.hk_locked
+        unlock:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.hk_locked
+  - binary_sensor:
+      - name: Hall door
+        unique_id: hk_hall_door
+        device_class: door
+        state: "off"
+      - name: Study window
+        unique_id: hk_study_window
+        device_class: window
+        state: "on"
+  - sensor:
+      - name: Hall temperature
+        unique_id: hk_hall_temperature
+        device_class: temperature
+        unit_of_measurement: "\u00b0C"
+        state_class: measurement
+        state: "19.5"
+      - name: Study temperature
+        unique_id: hk_study_temperature
+        device_class: temperature
+        unit_of_measurement: "\u00b0C"
+        state_class: measurement
+        state: "21.5"
+      - name: Grid power
+        unique_id: hk_grid_power
+        device_class: power
+        unit_of_measurement: W
+        state_class: measurement
+        state: "640"
+      - name: Grid energy
+        unique_id: hk_grid_energy
+        device_class: energy
+        unit_of_measurement: kWh
+        state_class: total_increasing
+        state: "12.4"
+
+climate:
+  - platform: generic_thermostat
+    name: Hall thermostat
+    unique_id: hk_hall_thermostat
+    heater: input_boolean.hk_heater
+    target_sensor: sensor.hall_temperature
+    target_temp: 20
+    initial_hvac_mode: heat
+
+media_player:
+  - platform: universal
+    name: Study speaker
+    unique_id: hk_study_speaker
+    device_class: speaker
+    children:
+      - media_player.walkman
+  - platform: universal
+    name: Kitchen speaker
+    unique_id: hk_kitchen_speaker
+    device_class: speaker
+    children:
+      - media_player.kitchen

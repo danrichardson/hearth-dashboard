@@ -163,9 +163,14 @@ function climate(hass: HassLike, ents: Ent[], found: PlaceYaml[], wx: string): C
     } else if (modes.includes("cool")) acs.push(e.id);
   }
   const chains = zones.map((z) => [...z.ids].sort((a, b) => Number(a.platform === "homekit_controller") - Number(b.platform === "homekit_controller")));
+  const thermostatIds = chains.map((chain) =>
+    chain[0]?.platform === "ecobee" && chain.every((e) => e.platform === "ecobee" || e.platform === "homekit_controller")
+      ? [...chain.filter((e) => e.platform === "homekit_controller"), ...chain.filter((e) => e.platform === "ecobee")].map((e) => e.id)
+      : chain.map((e) => e.id),
+  );
   const out: ClimateYaml = {};
-  if (chains.length === 1) out.thermostat = chains[0]!.map((e) => e.id);
-  else if (chains.length > 1) out.zones = chains.map((c) => ({ thermostat: c.map((e) => e.id) }));
+  if (thermostatIds.length === 1) out.thermostat = thermostatIds[0]!;
+  else if (thermostatIds.length > 1) out.zones = thermostatIds.map((thermostat) => ({ thermostat }));
   if (acs.length) out.acs = acs;
   const wdev = ents.find((e) => e.id === wx)?.device ?? "";
   const outside = ents.some((e) => e.domain === "climate" && e.device === wdev) ? "" : onDevice(ents, wdev, "temperature");

@@ -6,11 +6,12 @@ import { assertConfig, computeLabel, computeHelper, toView, withBackgrounds, typ
 import { EDIT_SCHEMA, editorValues, writeEditor } from "../model/editor-state";
 import { STARTER, STARTER_KEY } from "../model/starter";
 import { canUpload, copyStarter, listFolder, removePicture, uploadFiles } from "./pictures";
+import { HEARTH_FOLDER as DEFAULT_FOLDER, isCloud, browseCloud } from "./icloud-media";
+import "./icloud";
 import type { HassLike } from "../model/types";
 
 type Rec = Record<string, unknown>;
 
-const DEFAULT_FOLDER = "media-source://media_source/local/hearth";
 const count = (k: number) => `${k} picture${k === 1 ? "" : "s"}`;
 
 async function loadForm(): Promise<void> {
@@ -33,6 +34,7 @@ export class HearthEditor extends LitElement {
   declare _busy: string;
   declare _note: string;
   declare _arm: string | null;
+  declare _cloudOpen: boolean;
 
   static override properties = {
     hass: { attribute: false },
@@ -43,10 +45,14 @@ export class HearthEditor extends LitElement {
     _busy: { state: true },
     _note: { state: true },
     _arm: { state: true },
+    _cloudOpen: { state: true },
   };
 
   static override styles = css`
     .pics { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--divider-color, #ccc); }
+    .pics-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+    .pics-head h3 { margin:0; }
+    ha-form[hidden] { display:none; }
     .pics h3 { margin: 0 0 8px; font-size: 16px; font-weight: 500; }
     .pics h3 small { font-weight: 400; color: var(--secondary-text-color); margin-left: 8px; }
     .pics p { margin: 0 0 8px; color: var(--secondary-text-color); font-size: 14px; }
@@ -143,6 +149,7 @@ export class HearthEditor extends LitElement {
     if (!this._view) return nothing;
     if (!this._ready) return html`<p>Loading the form...</p>`;
     return html`<ha-form
+        ?hidden=${this._cloudOpen}
         .hass=${this.hass}
         .data=${this._view}
         .schema=${EDIT_SCHEMA}
@@ -150,7 +157,23 @@ export class HearthEditor extends LitElement {
         .computeHelper=${this._helper}
         @value-changed=${this._changed}
       ></ha-form
-      >${this._picsSection()}`;
+       >${this._cloudOpen ? html`<hearth-cloud-picker .hass=${this.hass} .current=${isCloud(this._source) ? this._source : ""}
+        @close-picker=${this._closeCloud}
+        @follow-album=${(e: CustomEvent<string>) => { this._set(e.detail); this._closeCloud(); }}
+        @photo-imported=${() => { if (this._source === DEFAULT_FOLDER) void this._list(DEFAULT_FOLDER); }}
+      ></hearth-cloud-picker>` : this._picsSection()}`;
+  }
+
+  private _closeCloud(): void {
+    this._cloudOpen = false;
+    void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLButtonElement>(".open-cloud")?.focus());
+  }
+
+  private _picsHeader(label: string) {
+    return html`<div class="pics-head"><h3>Pictures<small>${label}</small></h3>
+      ${this.hass?.callWS ? html`<div class="row"><button class="open-cloud" ?disabled=${!!this._busy}
+        @click=${() => { this._cloudOpen = true; }}>${isCloud(this._source) ? "Browse iCloud album" : "Choose iCloud album"}</button></div>` : nothing}
+    </div>`;
   }
 
 
@@ -163,6 +186,18 @@ export class HearthEditor extends LitElement {
   }
 
   private _listed = "";
+  private _albumId = "";
+  private _albumName = "";
+
+  private async _nameAlbum(id: string): Promise<void> {
+    this._albumId = id;
+    this._albumName = "";
+    const parent = await browseCloud(this.hass!, id.slice(0, id.lastIndexOf("/"))).catch(() => null);
+    if (parent && this._albumId === id) {
+      this._albumName = parent.children.find(x => x.media_content_id === id)?.title ?? "";
+      this.requestUpdate();
+    }
+  }
 
   private async _list(folder: string): Promise<void> {
     const h = this.hass;
@@ -182,7 +217,12 @@ export class HearthEditor extends LitElement {
 
   override updated(): void {
     const src = this._source;
-    if (src && src !== STARTER_KEY && src !== this._listed && this.hass?.callWS) void this._list(src);
+    if (isCloud(src) && this.hass?.callWS && this._albumId !== src) void this._nameAlbum(src);
+    if (!isCloud(src)) this._albumId = "";
+    if (!src || src === STARTER_KEY || isCloud(src)) {
+      this._listed = "";
+      this._pics = null;
+    } else if (src !== this._listed && this.hass?.callWS) void this._list(src);
   }
 
   private _status() {
@@ -192,10 +232,16 @@ export class HearthEditor extends LitElement {
   private _picsSection() {
     const h = this.hass;
     const src = this._source;
-    if (!h || !src) return nothing;
+    if (!h) return nothing;
+    if (!src) return html`<div class="pics">${this._picsHeader("Off")}</div>`;
+    if (isCloud(src)) return html`<div class="pics">
+      ${this._picsHeader(this._albumId === src && this._albumName ? `iCloud / ${this._albumName}` : "Following iCloud album")}
+      <div class="row"><button @click=${() => { this._cloudOpen = false; this._set(DEFAULT_FOLDER); }}>Use the Hearth folder</button>
+      <button @click=${() => { this._cloudOpen = false; this._set(STARTER_KEY); }}>Use the starter set online</button></div>
+    </div>`;
     if (src === STARTER_KEY) {
       return html`<div class="pics">
-        <h3>Pictures<small>the starter set, online</small></h3>
+        ${this._picsHeader("the starter set, online")}
         <p>${STARTER.length} public-domain paintings and photos, loaded from the Art Institute of Chicago and Wikimedia Commons.</p>
         <div class="row">
           ${canUpload(h, DEFAULT_FOLDER)
@@ -223,7 +269,7 @@ export class HearthEditor extends LitElement {
         void this._add([...(e.dataTransfer?.files ?? [])].filter((f) => f.type.startsWith("image/")), src);
       }}
     >
-      <h3>Pictures<small>${this._pics ? count(pics.length) : ""}</small></h3>
+      ${this._picsHeader(this._pics ? count(pics.length) : "")}
       ${pics.length
         ? html`<div class="grid">
             ${repeat(
