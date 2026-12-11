@@ -79,6 +79,7 @@ export abstract class PlacesView extends EnergyView {
     const w0 = ar ? (free(ak + 1) ? ak : free(ak - 1) ? ak - 1 : null) : null;
     const wide = set ? ar : w0 === null ? undefined : ar;
     this._airWide = !!wide;
+    this._airCpt = !!p && !set;
     const place = (f: CFloor) =>
       f.rooms.map((r) => {
         const spark = by ? this._cspark(by[r.entity], "rsp") : nothing;
@@ -192,7 +193,7 @@ export abstract class PlacesView extends EnergyView {
   }
 
   protected _airRoom(r: CRoom, col: number, extra: TemplateResult | typeof nothing, order?: number): TemplateResult {
-    const short = !this._rail;
+    const short = !this._rail || (this._airCpt && this._airShort);
     const E = this._cfg.entities.air;
     const on = this._sel === r.key;
     const t = on ? this._ct : null;
@@ -246,9 +247,7 @@ export abstract class PlacesView extends EnergyView {
     });
     const k = `c:${key}`;
     const ranges = this._pmRanges(k);
-    const was = this._tbounds.get(k);
-    const bounds = was && was.startMs === t0 && was.endMs === t1 ? was : { startMs: t0, endMs: t1 };
-    this._tbounds.set(k, bounds);
+    const bounds = { startMs: t0, endMs: t1 };
     const view = this._pmView.get(k) ?? bounds;
     const pct = (t: number) => ((Math.max(t0, Math.min(t1, t)) - t0) / (t1 - t0)) * 100;
     return html`<div class="ech pm" tabindex="-1">
@@ -256,7 +255,7 @@ export abstract class PlacesView extends EnergyView {
         ${series.length
           ? html`<hearth-chart
               .series=${series}
-              .view=${view}
+              .dashboardView=${view}
               .bounds=${bounds}
               .selections=${ranges ?? NONE}
               .mode=${"measure"}
@@ -301,8 +300,40 @@ export abstract class PlacesView extends EnergyView {
     return s ? [`average ${d(s.avg)}`, `low ${d(s.lo)}`, `high ${d(s.hi)}`] : null;
   }
 
-  protected _tbounds = new Map<string, TimeRange>();
   protected _airWide = false;
+  protected _airCpt = false;
+  protected _airShort = false;
+  protected _airNeed: { key: string; w: number } | null = null;
+
+  protected _fitAir(): void {
+    const el = this.renderRoot.querySelector<HTMLElement>(".cmap.cpt .place.wide");
+    if (!el) return;
+    const name = el.querySelector<HTMLElement>(".pname");
+    const rd = el.querySelector<HTMLElement>(".rd");
+    const temp = el.querySelector<HTMLElement>(".temp");
+    if (!name || !rd || !temp) return;
+    const key = `${name.textContent}|${[...rd.querySelectorAll(".rv2")].map((x) => x.getAttribute("aria-label")).join()}`;
+    if (!el.classList.contains("sh")) {
+      const probe = rd.querySelector(".when") ? null : document.createElement("span");
+      if (probe) {
+        probe.className = "when";
+        rd.prepend(probe);
+      }
+      const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+      this._airNeed = { key, w: name.scrollWidth + rd.getBoundingClientRect().width + temp.getBoundingClientRect().width + 2 * gap };
+      probe?.remove();
+    } else if (this._airNeed?.key !== key) {
+      this._airNeed = null;
+      this._airShort = false;
+      this.requestUpdate();
+      return;
+    }
+    const short = this._airNeed!.w > el.clientWidth + 0.5;
+    if (short !== this._airShort) {
+      this._airShort = short;
+      this.requestUpdate();
+    }
+  }
   protected _ct: number | null = null;
   protected _dtip: { e: string; d: number; i: number } | null = null;
 

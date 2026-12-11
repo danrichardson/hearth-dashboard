@@ -13,6 +13,7 @@ import {
   kwhFromBins,
   measureSpan,
   midnight,
+  priceBands,
   rateAt,
   solarCast,
   solarWeek,
@@ -29,6 +30,7 @@ import {
   type SolarCast,
 } from "../model/energy";
 import { currencyOf, kwh, kwhOf, perKwh, timeOf, use24 } from "../model/read";
+import type { PeakPill, PeakRow } from "../model/peak";
 import { fade, spanOf, type ChartSeries, type TimeRange } from "./graph";
 import { type Skin } from "../language/tokens";
 import { CardBase } from "./base";
@@ -72,6 +74,9 @@ export abstract class EnergyView extends CardBase {
       if (dp && !(d!.group && this._rail)) this._fetchPlot(dp);
       if (d?.week === "cost") for (const k of ["off_peak", "mid_peak", "peak"] as const) for (const id of [E.cost[k].cost, E.cost[k].used]) if (id) this._fetch(`days:${id}`, id, dayStart(this._now, 6), day0, "day");
       if (d && this._rail && m?.energy) for (const [k, p] of Object.entries(m.energy.sparks)) if (k !== this._sel) this._fetchPlot(p);
+      const pk = this._sel === "peak" && m?.energy?.peak ? this._peakPlot(m.energy, m.energy.peak) : null;
+      if (pk) this._fetchBy(pk.key, pk.ids, pk.from, Math.min(now, pk.t1), pk.from < now - 9 * DAY ? "hour" : "5minute");
+      if (this._sel === "peak" && this._rail && m?.energy) for (const p of Object.values(m.energy.sparks)) this._fetchPlot(p);
       if (d?.group && this._rail) for (const l of d.lines) if (l.plot) this._fetchPlot(l.plot);
       const line = d && this._row !== null ? d.lines[this._row] : undefined;
       if (line?.plot) this._fetchPlot(line.plot);
@@ -141,13 +146,111 @@ export abstract class EnergyView extends CardBase {
   protected _energy(m: Opened, _skin: Skin): TemplateResult {
     this._eskin = _skin;
     const e = m.energy!;
-    const sel = !!this._sel && !!e.details[this._sel as EPart];
+    const pk = e.peak;
+    const sel = !!this._sel && (!!e.details[this._sel as EPart] || (this._sel === "peak" && !!pk));
     const cost = m.figures.find((f) => f.key === "cost");
     const rest = m.figures.filter((f) => f.key !== "cost");
-    const top = ["etop", cost ? "" : "nc", rest.length === 1 ? "one" : ""].filter(Boolean).join(" ");
+    const top = ["etop", cost ? "" : "nc", rest.length === 1 ? "one" : "", pk ? "pk" : ""].filter(Boolean).join(" ");
     return html`<div class="eview ${sel ? `cpt s-${this._sel}` : ""}">
-      ${m.figures.length ? html`<div class=${top}>${cost ? this._costFig(cost, e.week) : nothing}${rest.map((f) => this._figure(f))}</div>` : nothing}
-      ${this._flow(e)} ${sel ? this._edet(e, this._sel as EPart) : nothing}
+      ${m.figures.length || pk ? html`<div class=${top}>${cost ? this._costFig(cost, e.week) : nothing}${pk ? this._peakFig(pk) : nothing}${rest.map((f) => this._figure(f))}</div>` : nothing}
+      ${this._flow(e)} ${sel ? (this._sel === "peak" ? this._pdet(e, pk!) : this._edet(e, this._sel as EPart)) : nothing}
+    </div>`;
+  }
+
+  protected _peakFig(p: PeakPill): TemplateResult {
+    const on = this._sel === "peak";
+    return html`<button class="fig pk ${p.attn ? "attn" : ""} ${on ? "sel" : ""}" data-k="f-peak" style=${p.attn ? `--redink:${this._theme().dark ? "#ffb3a8" : "#b3261e"}` : ""} aria-pressed=${String(on)} aria-label=${p.words} @click=${() => this._pick("peak")}>
+      <span class="cw">
+        <b class="big">${p.big}</b><span class="note">${p.note}</span>
+      </span>
+      ${p.marks.length ? html`<span class="wk pkm" aria-hidden="true">${p.marks.map((g) => html`<i class=${`g-${g ?? "none"}`}></i>`)}</span>` : nothing}
+    </button>`;
+  }
+
+  protected _pdet(e: EnergyOpen, p: PeakPill): TemplateResult {
+    const day0 = midnight(this._now);
+    const row = this._eday !== null && this._eday !== day0 ? p.rows.find((r) => r.at === this._eday) : undefined;
+    const red = this._theme().dark ? "#ffb3a8" : "#b3261e";
+    const lines: ELine[] = row
+      ? [
+          { key: "end", name: `${row.day}, ended peak at`, ...(row.pred !== null ? { q: `predicted ${Math.round(row.pred)}%` } : {}), value: row.ended },
+          { key: "c", name: "Bought at peak prices", q: row.bought, value: row.cost },
+          ...row.reasons.map((r, i) => ({ key: `r${i}`, name: r, value: "" })),
+        ]
+      : [];
+    const plot = this._peakPlot(e, p);
+    const mark = this._peakMark(p, row ?? (p.graded ? p.rows[p.rows.length - 1] : undefined), red);
+    return html`<div class="det edet pdet" role="region" data-title="Peak" aria-label=${`Peak ${p.big} ${p.note}`} style="--redink:${red}">
+      <div class="pwords">${row ? html`<div class="elines">${lines.map((l, i) => this._eline(l, i))}</div>` : p.summary ? html`<p class="psum">${p.summary}</p>` : nothing}</div>
+      ${plot ? this._pmGraph(plot.key, [{ plot, name: "Battery", sw: 0 }], mark) : nothing} ${this._pbars(p, row)}
+    </div>`;
+  }
+
+  protected _peakPlot(e: EnergyOpen, p: PeakPill): Plot | null {
+    const bp = e.details.battery.plot;
+    const gauge = this._cfg.entities.gauge;
+    if (!bp || !gauge) return null;
+    const day0 = midnight(this._now);
+    const shown = this._eday ?? day0;
+    const ds = shown === day0 || p.rows.some((r) => r.at === shown) ? shown : day0;
+    const strip = priceBands(this._cfg, new Date(ds + 12 * 3_600_000));
+    const { strip: _s, price: _p, calc: _c, ...rest } = bp;
+    return { ...rest, ids: [gauge], key: `peak:${ds}`, from: ds, t0: ds + (this._rail ? 0 : 60_000), t1: ds + DAY, ticks: [], ...(strip.length ? { strip } : {}) };
+  }
+
+  protected _peakMark(p: PeakPill, row: PeakRow | undefined, red: string): ChartSeries[] {
+    const v = row ? row.pred : p.fc;
+    if (v === null || p.endHour === null) return [];
+    const at = (row?.at ?? midnight(this._now)) + p.endHour * 3_600_000;
+    const ink = this._eskin?.ink ?? "#ffffff";
+    const w = 25 * 60_000;
+    return [
+      {
+        id: "peak|mark",
+        name: row ? "predicted" : "expected",
+        color: row ? red : fade(ink, 0.8),
+        unit: "%",
+        axis: 0,
+        anchorZero: true,
+        width: 3,
+        ...(row ? {} : { dash: true }),
+        points: [
+          { t: at - w, v },
+          { t: at + w, v },
+        ],
+      },
+    ];
+  }
+
+  protected _pbars(p: PeakPill, row: PeakRow | undefined): TemplateResult | typeof nothing {
+    const day0 = midnight(this._now);
+    const bars = [
+      ...p.rows.map((r) => ({ k: r.day, v: r.end, pred: r.pred, at: r.at, fc: false, bad: r.g === "fair" || r.g === "poor", g: r.grade })),
+      ...(p.graded ? [] : [{ k: "Today", v: p.fc, pred: null, at: day0, fc: true, bad: false, g: "" }]),
+    ];
+    if (!bars.length) return nothing;
+    const pc = (v: number) => Math.max(0, Math.min(100, v));
+    const shown = row?.at ?? day0;
+    return html`<div class="week pkw" role="group" aria-label="Peak by day" style="grid-template-columns:repeat(${bars.length},minmax(0,1fr))">
+      ${bars.map((b) => {
+        const on = b.at === shown;
+        const top = Math.max(b.v ?? 0, b.pred ?? 0);
+        const words = `${b.k} ${b.v === null ? (b.fc ? "no forecast" : "not said") : `${Math.round(b.v)}%${b.fc ? " expected" : ""}`}${b.pred !== null ? `, predicted ${Math.round(b.pred)}%` : ""}${b.g ? `, ${b.g}` : ""}`;
+        return html`<button
+          class="wd ${on ? "on" : ""} ${b.fc ? "fc" : ""} ${b.bad ? "bad" : ""}"
+          aria-pressed=${String(on)}
+          aria-label=${words}
+          ?disabled=${b.at === null}
+          @click=${() => (this._eday = on || b.at === day0 ? null : b.at)}
+        >
+          <span class="wb"
+            >${b.v !== null ? html`<i style="height:${pc(b.v)}%"></i>` : nothing}${b.pred !== null ? html`<b class="pt" style="bottom:${pc(b.pred)}%"></b>` : nothing}<span class="wv" style="bottom:calc(${pc(top)}% + 3px)"
+              >${b.fc ? "" : b.v === null ? "-" : `${Math.round(b.v)}%`}</span
+            ></span
+          >
+          <span class="wl"><span>${b.k.split(" ")[0]}</span> <span>${b.k.split(" ")[1] ?? ""}</span></span>
+        </button>`;
+      })}
     </div>`;
   }
 
@@ -277,8 +380,8 @@ export abstract class EnergyView extends CardBase {
       ${m.pills.map((p) => {
         const [x, y] = pos[p.key]!;
         const sp = this._sel && this._sel !== p.key && this._rail ? m.sparks[p.key as EPart] : undefined;
-        return html`<button class="pill ${this._sel === p.key ? "sel" : ""}" data-k=${`p-${p.key}`} aria-pressed=${String(this._sel === p.key)} style="left:${x}%;top:${y}%;--i:${col.indexOf(p.key)}" aria-label=${`${p.label} ${p.value}`} @click=${() => this._pick(p.key)}>
-          <span>${p.label}</span>${sp ? this._spark(sp) : nothing}${numUnit(p.value)}
+        return html`<button class="pill ${this._sel === p.key ? "sel" : ""} ${p.note ? "hn" : ""}" data-k=${`p-${p.key}`} aria-pressed=${String(this._sel === p.key)} style="left:${x}%;top:${y}%;--i:${col.indexOf(p.key)}" aria-label=${`${p.label} ${p.value}${p.note ? `, ${p.note}` : ""}`} @click=${() => this._pick(p.key)}>
+          <span>${p.label}</span>${sp ? this._spark(sp) : nothing}${p.note ? html`<span class="bv">${numUnit(p.value)}<em class="bn">${p.note}</em></span>` : numUnit(p.value)}
         </button>`;
       })}
     </div>`;
@@ -455,7 +558,7 @@ export abstract class EnergyView extends CardBase {
     return r && r.key === key && r.sig === this._msig() ? r.ranges : null;
   }
 
-  protected _pmGraph(key: string, items: Array<{ plot: Plot; name: string; sw: number; i?: number }>): TemplateResult {
+  protected _pmGraph(key: string, items: Array<{ plot: Plot; name: string; sw: number; i?: number }>, marks: ChartSeries[] = []): TemplateResult {
     const p0 = items[0]!.plot;
     const ink = this._eskin?.ink ?? "#ffffff";
     const series: ChartSeries[] = [];
@@ -470,6 +573,7 @@ export abstract class EnergyView extends CardBase {
       if (it.plot.faint && got.faint.length) series.push(one(it.plot.faint.label, 0.5, got.faint));
     }
     const has = series.some((s) => s.points.length);
+    if (has) series.push(...marks);
     const ranges = this._pmRanges(key);
     const bounds = { startMs: p0.t0, endMs: p0.t1 };
     const view = this._pmView.get(key) ?? bounds;
@@ -480,7 +584,7 @@ export abstract class EnergyView extends CardBase {
         ${has
           ? html`<hearth-chart
               .series=${series}
-              .view=${view}
+              .dashboardView=${view}
               .bounds=${bounds}
               .selections=${ranges ?? NONE}
               .mode=${"measure"}

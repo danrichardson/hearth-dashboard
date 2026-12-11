@@ -221,30 +221,53 @@ export const styles = css`
 
   .eview { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; min-height: 0; }
   .etop { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: none; }
-  .fig.cost { grid-column: 1 / -1; flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 14px 16px 15px; }
+  .fig:is(.cost, .pk) { grid-column: 1 / -1; flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 14px 16px 15px; }
   .cw { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  .fig.cost .big { font-size: 44px; letter-spacing: -0.03em; }
-  .fig.cost .big.none { font-size: 22px; line-height: 44px; letter-spacing: 0; }
-  .fig.cost .big.f1 { font-size: 38px; }
-  .fig.cost .big.f2 { font-size: 33px; }
-  .fig.cost .note { font-size: 15px; }
+  .fig:is(.cost, .pk) .big { font-size: 44px; letter-spacing: -0.03em; }
+  .fig:is(.cost, .pk) .big.none { font-size: 22px; line-height: 44px; letter-spacing: 0; }
+  .fig:is(.cost, .pk) .big.f1 { font-size: 38px; }
+  .fig:is(.cost, .pk) .big.f2 { font-size: 33px; }
+  .fig:is(.cost, .pk) .note { font-size: 15px; }
   .wk { display: flex; align-items: flex-end; gap: 5px; height: 52px; flex: none; }
   .wk i { display: block; width: 9px; border-radius: 2px; background: var(--ink); opacity: 0.4; }
   .wk i.today { opacity: 1; }
   .stage .etop { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px; }
-  .stage .fig.cost { grid-column: 1; grid-row: 1 / span 2; padding: 18px 20px 20px; }
-  .stage .fig.cost .big { font-size: 64px; }
-  .stage .fig.cost .big.f1 { font-size: 56px; }
-  .stage .fig.cost .big.f2 { font-size: 48px; }
-  .stage .fig.cost .note { font-size: 17px; }
+  .stage .fig:is(.cost, .pk) { grid-column: 1; grid-row: 1 / span 2; padding: 18px 20px 20px; }
+  .stage .fig:is(.cost, .pk) .big { font-size: 64px; }
+  .stage .fig:is(.cost, .pk) .big.f1 { font-size: 56px; }
+  .stage .fig:is(.cost, .pk) .big.f2 { font-size: 48px; }
+  .stage .fig:is(.cost, .pk) .note { font-size: 17px; }
   .stage .wk { height: 88px; gap: 7px; }
   .stage .wk i { width: 14px; border-radius: 3px; }
-  .stage .etop .fig:not(.cost) { padding: 14px 16px; }
-  .stage .etop .fig:not(.cost) .big { font-size: 30px; }
-  .stage .etop .fig:not(.cost) .note { font-size: 15px; }
+  .stage .etop .fig:not(.cost, .pk) { padding: 14px 16px; }
+  .stage .etop .fig:not(.cost, .pk) .big { font-size: 30px; }
+  .stage .etop .fig:not(.cost, .pk) .note { font-size: 15px; }
+  .stage .etop.pk .fig.cost { grid-row: 1; }
+  .stage .etop.pk .fig.pk { grid-column: 1; grid-row: 2; }
+  .stage .etop.pk .fig:is(.cost, .pk) { padding: 14px 20px 15px; }
+  .stage .etop.pk .fig:is(.cost, .pk) .big { font-size: 44px; }
+  .stage .etop.pk .fig:is(.cost, .pk) .big.f1 { font-size: 38px; }
+  .stage .etop.pk .fig:is(.cost, .pk) .big.f2 { font-size: 33px; }
+  .stage .etop.pk .wk { height: 52px; gap: 6px; }
+  .fig.pk .note { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .fig.pk .cw { flex: 1 1 auto; }
+  .wk.pkm { align-items: flex-end; }
+  .wk.pkm i { height: 40%; min-height: 8px; opacity: 1; }
+  .wk.pkm i.g-fair { opacity: 0.5; }
+  .wk.pkm i.g-poor { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); }
+  .wk.pkm i.g-none { opacity: 0.2; }
+  .fig.pk.attn { box-shadow: inset 0 0 0 2px var(--redink); background-image: radial-gradient(130% 150% at 50% 100%, rgba(232, 86, 70, 0.4), rgba(232, 86, 70, 0.1) 55%, transparent 80%); }
+  .fig.pk.attn.sel { background-image: none; }
+  .kq .etop.pk .fig:is(.cost, .pk) { padding: 9px 14px 10px; }
+  .kq .etop.pk .cw { gap: 3px; }
+  .kq .etop.pk .fig:is(.cost, .pk) .big { font-size: 30px; }
+  .kq .etop.pk .fig:is(.cost, .pk) .big.f1 { font-size: 27px; }
+  .kq .etop.pk .fig:is(.cost, .pk) .big.f2 { font-size: 24px; }
+  .kq .etop.pk .fig:is(.cost, .pk) .note { font-size: 13px; }
+  .kq .etop.pk .wk { height: 32px; }
   .stage .etop.nc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .etop.one .fig:not(.cost) { grid-column: 1 / -1; }
-  .stage .etop.one:not(.nc) .fig:not(.cost) { grid-column: 2; grid-row: 1 / span 2; }
+  .etop.one .fig:not(.cost, .pk) { grid-column: 1 / -1; }
+  .stage .etop.one:not(.nc) .fig:not(.cost, .pk) { grid-column: 2; grid-row: 1 / span 2; }
 
   .flow { position: relative; flex: 1 1 auto; min-height: 190px; container-type: inline-size; }
   .flow svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -256,6 +279,11 @@ export const styles = css`
   .pill b { font-size: 22px; letter-spacing: -0.02em; }
   .pill small { font-size: 13px; font-weight: 600; letter-spacing: 0; }
   .pill b.none { font-size: 15px; letter-spacing: 0; }
+  .pill .bv { display: flex; flex-direction: column; gap: 3px; font-size: inherit; opacity: 1; min-width: 0; }
+  .pill .bn { font-style: normal; font-size: 11.5px; font-weight: 600; line-height: 1.15; opacity: 0.85; white-space: normal; }
+  .flow .pill.hn { height: auto; min-height: 30%; }
+  .stage .pill .bn { font-size: 15px; }
+  .eview.cpt .flow .pill .bn { display: none; }
   .stage .pill { border-radius: 20px; padding: 14px 18px 16px; }
   .stage .pill span { font-size: 15px; }
   .stage .pill b { font-size: 30px; }
@@ -304,17 +332,17 @@ export const styles = css`
   .eview.cpt .pill span { font-size: 10.5px; }
   .eview.cpt .pill b { font-size: 14px; }
   .eview.cpt .pill small, .eview.cpt .pill b.none { font-size: 10.5px; }
-  .eview.cpt .fig.cost { padding: 7px 12px; gap: 4px; }
-  .eview.cpt .fig.cost .big { font-size: 24px; }
-  .eview.cpt .fig.cost .big.f1 { font-size: 21px; }
-  .eview.cpt .fig.cost .big.f2 { font-size: 18px; }
+  .eview.cpt .fig:is(.cost, .pk) { padding: 7px 12px; gap: 4px; }
+  .eview.cpt .fig:is(.cost, .pk) .big { font-size: 24px; }
+  .eview.cpt .fig:is(.cost, .pk) .big.f1 { font-size: 21px; }
+  .eview.cpt .fig:is(.cost, .pk) .big.f2 { font-size: 18px; }
   .eview.cpt .cw { gap: 2px; }
   .k1 .eview.cpt { gap: 6px; }
-  .eview.cpt .fig.cost .note { font-size: 12px; }
+  .eview.cpt .fig:is(.cost, .pk) .note { font-size: 12px; }
   .eview.cpt .wk { height: 26px; }
-  .eview.cpt .etop .fig:not(.cost) { min-height: 44px; padding: 6px 10px; gap: 2px; }
-  .eview.cpt .etop .fig:not(.cost) .big { font-size: 15px; }
-  .eview.cpt .etop .fig:not(.cost) small, .eview.cpt .etop .fig:not(.cost) .note { font-size: 10.5px; }
+  .eview.cpt .etop .fig:not(.cost, .pk) { min-height: 44px; padding: 6px 10px; gap: 2px; }
+  .eview.cpt .etop .fig:not(.cost, .pk) .big { font-size: 15px; }
+  .eview.cpt .etop .fig:not(.cost, .pk) small, .eview.cpt .etop .fig:not(.cost, .pk) .note { font-size: 10.5px; }
   .flow .cl { display: none; }
   .ech.pm:focus { outline: none; }
   .ech.pm { display: flex; flex-direction: column; gap: 6px; padding-left: 0; flex: none; cursor: auto; }
@@ -370,16 +398,20 @@ export const styles = css`
     .eview.cpt { display: grid; grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px 14px; }
     .eview.cpt > .etop { grid-column: 1; grid-row: 1; grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .eview.cpt > .etop .fig { grid-column: 1 !important; grid-row: auto !important; }
-    .eview.cpt .fig.cost { padding: 10px 12px; gap: 8px; }
-    .eview.cpt .fig.cost .note { white-space: nowrap; font-size: 11.5px; }
-    .eview.cpt .fig.cost .wk { height: 24px; gap: 3px; }
-    .eview.cpt .fig.cost .wk i { width: 7px; }
-    .eview.cpt .fig.cost .big { font-size: 26px; }
-    .eview.cpt .fig.cost .big.f1 { font-size: 23px; }
-    .eview.cpt .fig.cost .big.f2 { font-size: 20px; }
-    .eview.cpt .etop .fig:not(.cost) { padding: 8px 12px; }
-    .eview.cpt .etop .fig:not(.cost) .big { font-size: 17px; }
-    .eview.cpt .etop .fig:not(.cost) .note { font-size: 11.5px; }
+    .eview.cpt .fig:is(.cost, .pk) { padding: 10px 12px; gap: 8px; }
+    .eview.cpt .fig:is(.cost, .pk) .note { white-space: nowrap; font-size: 11.5px; }
+    .eview.cpt .fig.pk .note { white-space: normal; }
+    .eview.cpt .flow .pill .bn { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .eview.cpt .flow .pill.hn { height: var(--ph); }
+    .eview.cpt .flow .pill.hn .spk { bottom: 60px; }
+    .eview.cpt .fig:is(.cost, .pk) .wk { height: 24px; gap: 3px; }
+    .eview.cpt .fig:is(.cost, .pk) .wk i { width: 7px; }
+    .eview.cpt .fig:is(.cost, .pk) .big { font-size: 26px; }
+    .eview.cpt .fig:is(.cost, .pk) .big.f1 { font-size: 23px; }
+    .eview.cpt .fig:is(.cost, .pk) .big.f2 { font-size: 20px; }
+    .eview.cpt .etop .fig:not(.cost, .pk) { padding: 8px 12px; }
+    .eview.cpt .etop .fig:not(.cost, .pk) .big { font-size: 17px; }
+    .eview.cpt .etop .fig:not(.cost, .pk) .note { font-size: 11.5px; }
     .eview.cpt > .flow { grid-column: 1; grid-row: 2; display: block; min-height: 0; --g: 24px; --ph: calc((100% - (var(--n) - 1) * var(--g)) / var(--n)); }
     .eview.cpt .flow .pill { position: absolute; left: 0 !important; top: calc(var(--i) * (var(--ph) + var(--g))) !important; width: calc(100% - 20px); height: var(--ph); min-height: 0; border-radius: 16px; padding: 10px 14px 11px; gap: 0; }
     .eview.cpt .flow .pill span { font-size: 13px; }
@@ -828,7 +860,40 @@ export const styles = css`
   .smsg { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; opacity: 0.92; }
   .caxis { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; font-size: 12px; opacity: 0.92; }
 
-  .eview.s-cost .fig.cost .wk { visibility: hidden; }
+  .eview.s-cost .fig.cost .wk, .eview.s-peak .fig.pk .wk { visibility: hidden; }
+  .psum { margin: 2px 0 4px; font-size: 13px; line-height: 1.35; white-space: normal; flex: none; }
+  .stage .psum { font-size: 15px; }
+  .pdet > .ech.pm { flex: 1 1 auto; min-height: 0; }
+  .pdet > .ech.pm .pmw { flex: 1 1 auto; height: auto; min-height: 64px; }
+  .pdet > .ech.pm .pstrip { flex: none; }
+  .pwords { flex: none; min-height: 62px; }
+  .stage .pwords { min-height: 72px; }
+  .pkw { flex: none; padding: 6px 0 2px; }
+  .pkw .wd { gap: 3px; }
+  .pkw .wd:disabled { cursor: default; }
+  .pkw .wb { position: relative; height: 58px; margin-top: 15px; }
+  .stage .pkw .wb { height: 104px; margin-top: 18px; }
+  .pkw .wb i { position: absolute; bottom: 0; left: 50%; width: 60%; max-width: 24px; transform: translateX(-50%); border-radius: 3px 3px 0 0; }
+  .pkw .pt { left: 50% !important; right: auto !important; width: 70%; max-width: 34px; transform: translateX(-50%); }
+  .pkw .wv { position: absolute; left: -4px; right: -4px; text-align: center; font-size: 11px; line-height: 1.2; }
+  .stage .pkw .wv { font-size: 12px; }
+  .pkw .pt { position: absolute; left: 8%; right: 8%; height: 0; border-top: 2px solid var(--redink); }
+  .pkw .wd.fc .wb i { background: none; box-shadow: inset 0 0 0 1.5px var(--ink); opacity: 0.9; }
+  .pkw .wd.bad .wb i { background: var(--redink); }
+  .pkw .wd.on .wv { font-weight: 700; }
+  .eview.cpt > .pdet > .pkw { flex: none; max-height: none; }
+  .eview.cpt > .pdet > .pkw .wb { flex: none; height: 46px; min-height: 0; }
+  .stage .eview.cpt > .pdet > .pkw .wb { height: 104px; }
+  .eview.cpt > .pdet > .ech.pm .pmw { min-height: 86px; }
+  .stage .eview.cpt > .pdet > .ech.pm .pmw { min-height: 150px; }
+  .kz .eview.cpt > .pdet > .ech.pm .pmw { min-height: 60px; }
+  .kq .eview.cpt > .pdet > .ech.pm .pstrip { display: none; }
+  .kq .eview.cpt > .pdet > .ech.pm .pmw { min-height: 52px; }
+  .kq .eview.cpt > .pdet > .pkw .wb { height: 34px; }
+  .eview.cpt > .pdet { overflow-y: auto; }
+  .pkw .wl { white-space: nowrap; line-height: 1.15; }
+  .stack .pkw .wl { font-size: 11px; }
+  .stack .pkw .wl > span { display: block; min-height: 1.15em; }
   .edet { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 10px; font-size: 13px; }
   .ech { position: relative; display: block; width: 100%; padding-left: 40px; text-align: left; flex: none; font-size: 13px; }
   .pu { position: absolute; left: -40px; width: 35px; text-align: right; font-size: 10.5px; line-height: 1; opacity: 0.85; font-variant-numeric: tabular-nums; }

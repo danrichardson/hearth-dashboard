@@ -2,6 +2,7 @@ import type { CostBand, HearthConfig } from "./config";
 import type { HassLike, TileView } from "./types";
 import { currencyOf, hour12, kwh, kwhOf, live, money, num, perKwh, tempOf, timeOf, use24, watt } from "./read";
 import { baseBand, holidayOf, levelOf, stretches } from "./tariff";
+import { peakNow, type PeakPill } from "./peak";
 
 export type EPart = "solar" | "grid" | "battery" | "house" | "cost";
 
@@ -45,6 +46,7 @@ export interface Pill {
   key: Exclude<EPart, "cost">;
   label: string;
   value: string;
+  note?: string;
 }
 
 export interface Figure {
@@ -142,6 +144,7 @@ export interface EnergyOpen {
   week: CostDay[];
   first: EPart | null;
   sparks: Partial<Record<EPart, Plot>>;
+  peak?: PeakPill;
 }
 
 const NO = "No data";
@@ -425,10 +428,11 @@ export function energyOpen(
   const battKwh = packs?.kwh ?? usable;
   const noKwh = !E.usable && !E.packs.length && !(E.ac500_pack.capacity > 0);
   const battNow = battKwh !== null ? `${kwh(battKwh)} kWh` : noKwh && !silent && gauge !== null ? `${Math.round(gauge)} %` : NO;
+  const ps = peakNow(hass, cfg, now, h24, cur);
   const pills: Pill[] = [
     ...(E.solar_in ? [{ key: "solar" as const, label: "Solar", value: watts(solar) }] : []),
     { key: "grid", label: exporting ? "To grid" : "Grid", value: watts(grid) },
-    ...(P.battery ? [{ key: "battery" as const, label: "Battery", value: battNow }] : []),
+    ...(P.battery ? [{ key: "battery" as const, label: "Battery", value: battNow, ...(ps?.battery ? { note: ps.battery } : {}) }] : []),
     { key: "house", label: "House", value: watts(house) },
   ];
   const cast = P.forecast === "energy" ? (more.forecast ?? null) : null;
@@ -629,6 +633,7 @@ export function energyOpen(
       house: panel("House, using now", watts(house)),
       cost: panel("Spent today", usd(costToday)),
     },
+    ...(ps ? { peak: ps.pill } : {}),
   };
 }
 

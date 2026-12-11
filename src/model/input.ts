@@ -61,6 +61,7 @@ export type MeterYaml = string | { entity?: string; kind?: "daily_total" | "cumu
 export interface EnergyYaml {
   topology?: "inline_inverter" | "grid_tied";
   planner?: string;
+  peak_shaver?: { health?: string; peak_end_forecast?: string; plan_summary?: string };
   inverter?: { ac_in?: string; ac_out?: string; dc_in?: string };
   mains?: string;
   grid_power?: string | { import?: string; export?: string };
@@ -467,6 +468,7 @@ export const SECTIONS: Record<string, Reader<Record<string, unknown>>> = {
   energy: group({
     topology: oneOf("inline_inverter", "grid_tied"),
     planner: entity,
+    peak_shaver: group({ health: entity, peak_end_forecast: entity, plan_summary: entity }),
     inverter: group({ ac_in: entity, ac_out: entity, dc_in: entity }),
     mains: entity,
     grid_power: gridPower,

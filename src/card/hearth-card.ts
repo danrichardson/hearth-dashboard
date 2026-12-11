@@ -308,6 +308,7 @@ export class HearthCard extends MusicGestures {
     this._fitHeads();
     this._fitOpen();
     this._eAfter();
+    this._fitAir();
     this._pmFit();
     if (this._fitMusic()) {
       this._flipPlay();
@@ -355,7 +356,7 @@ export class HearthCard extends MusicGestures {
       }
       el.dataset["fit"] = key;
     }
-    for (const el of this.renderRoot.querySelectorAll<HTMLElement>(".fig.cost .big:not(.none)")) {
+    for (const el of this.renderRoot.querySelectorAll<HTMLElement>(".fig:is(.cost, .pk) .big:not(.none)")) {
       const fig = el.closest<HTMLElement>(".fig");
       const key = [el.textContent, fig?.clientWidth, fig?.querySelector<HTMLElement>(".wk")?.offsetWidth, el.closest(".eview")?.className].join("|");
       if (el.dataset["fit"] === key) continue;
@@ -370,10 +371,12 @@ export class HearthCard extends MusicGestures {
   }
 
   protected _refit = (): void => {
-    for (const el of this.renderRoot.querySelectorAll<HTMLElement>(".head, .tiles, .fig.cost .big")) delete el.dataset["fit"];
+    for (const el of this.renderRoot.querySelectorAll<HTMLElement>(".head, .tiles, .fig:is(.cost, .pk) .big")) delete el.dataset["fit"];
     this._mfSig = "";
     this._fitHeads();
     this._fitOpen();
+    this._airNeed = null;
+    this._fitAir();
     this._pmFit();
     this._fitMusic();
   };
@@ -414,7 +417,7 @@ export class HearthCard extends MusicGestures {
         det.style.display = "";
         if (left < DETAIL_ROOM) tiles.classList.add("kc");
       }
-      rungs = ["kp", "kr", "kz", "kf", "k4"].filter((r) => !tiles.classList.contains(r));
+      rungs = ["kp", "kr", "kz", "kf", "k4", "kq"].filter((r) => !tiles.classList.contains(r));
     }
     for (const rung of rungs) {
       if (contentHeight(tile) <= room()) return;

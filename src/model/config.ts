@@ -93,6 +93,7 @@ export interface EnergyCfg {
   today: { grid: MeterKind; cost: MeterKind; solar: "integrate" | "meter"; solar_meter: string };
   forecast: "sensors" | "energy" | "none";
   tariff: Tariff | null;
+  peak: { health: string; forecast: string; summary: string };
 }
 
 export interface Zone {
@@ -382,6 +383,7 @@ function derive(v: Record<string, unknown>, nameOf: (id: string) => string): Hea
       today: { grid: kindOf(E, "today", "grid"), cost: kindOf(E, "today", "cost"), solar: meterT ? "meter" : "integrate", solar_meter: meterT },
       forecast: dig(E, "forecast") === "energy" ? "energy" : "none",
       tariff,
+      peak: { health: str(E, "peak_shaver", "health"), forecast: str(E, "peak_shaver", "peak_end_forecast"), summary: str(E, "peak_shaver", "plan_summary") },
     },
     climate: { zones, from_mode: acsRaw.filter((a) => a.running_from_mode).map((a) => a.entity) },
     music: { provider: (dig(M, "provider") as MusicCfg["provider"] | undefined) ?? "auto" },
@@ -632,6 +634,9 @@ export function configured(cfg: HearthConfig): Array<{ key: string; id: string }
   const P = cfg.energy;
   const energy: Array<[string, string]> = [
     ["planner", E.plan],
+    ["peak_shaver.health", P.peak.health],
+    ["peak_shaver.peak_end_forecast", P.peak.forecast],
+    ["peak_shaver.plan_summary", P.peak.summary],
     ["inverter.ac_in", E.grid_in],
     ["inverter.ac_out", E.inverter_out],
     [P.topology === "grid_tied" ? "solar_power" : "inverter.dc_in", E.solar_in],

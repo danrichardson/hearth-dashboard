@@ -20,7 +20,7 @@ import { styles } from "./styles";
 
 export const RAIL = 360;
 export const TALL_MIN = 700;
-export const RUNGS = ["k1", "k2", "k3", "kp", "kr", "k4", "kz", "kf"];
+export const RUNGS = ["k1", "k2", "k3", "kp", "kr", "k4", "kz", "kf", "kq"];
 export const DAY = 86_400_000;
 export const FRESH = 5 * 60_000;
 
@@ -427,7 +427,7 @@ export abstract class CardBase extends LitElement {
       });
   }
 
-  protected _fetchBy(key: string, all: string[], from: number, to: number, period: "5minute" | "day" = "5minute"): void {
+  protected _fetchBy(key: string, all: string[], from: number, to: number, period: "5minute" | "hour" | "day" = "5minute"): void {
     const ids = all.filter(Boolean);
     const have = this._hist[key];
     if ((have && Date.now() - have.at < FRESH) || this._inflight.has(key) || !this.hass?.callWS || !ids.length) return;
